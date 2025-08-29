@@ -1,0 +1,146 @@
+---
+title: "TutorialSimpliBiomaStats"
+author: "ce-meca"
+date: "2025-08-29"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## R Markdown
+
+This is an R Markdown document. Markdown is a simple formatting syntax for authoring HTML, PDF, and MS Word documents. For more details on using R Markdown see <http://rmarkdown.rstudio.com>.
+
+When you click the **Knit** button a document will be generated that includes both content as well as the output of any embedded R code chunks within the document. You can embed an R code chunk like this:
+
+```{r cars}
+summary(cars)
+```
+
+## Including Plots
+
+You can also embed plots, for example:
+
+```{r pressure, echo=FALSE}
+plot(pressure)
+```
+
+Note that the `echo = FALSE` parameter was added to the code chunk to prevent printing of the R code that generated the plot.
+
+```{r}
+# Instalar pacotes necessários (descomente se necessário)
+install.packages("devtools")
+devtools::install_github("iep-ferreira/biomastats")
+install.packages(c("sf", "mapview", "ggplot2"))
+
+# Carregar pacotes
+library(biomastats)
+library(sf)
+library(mapview)
+library(ggplot2)
+```
+
+
+
+```{r}
+# Criar um polígono hexagonal de 2,5 km centrado nas coordenadas
+make_polygon(lat = -23.605, lon = -48.529, size = 2.5, shape = "hexagon")
+
+# Caminho para o shapefile criado
+path_package <- system.file(package = "biomastats")
+shp_path <- file.path(path_package, "shp/polygon.shp")
+
+# Visualizar a área de estudo
+mapview(sf::read_sf(shp_path))
+```
+
+```{r}
+# Carregar dados de exemplo (já recortados)
+exp_path <- file.path(path_package, "examples/biomastats_ufscar_exemplo.Rdata")
+load(exp_path)
+
+# Verificar período dos dados
+print(paste("Período dos dados:", mapas$time_range[1], "-", mapas$time_range[2]))
+```
+
+```{r}
+# Calcular áreas por classe
+results <- get_area(mapas, plot_type = "areaplot")
+
+# Mostrar primeiras linhas dos dados
+head(results$aggregate_data)
+
+# Visualizar série temporal
+results$time
+```
+
+```{r}
+# Visualizar mapa para 1990
+land_vis(mapas, year = 1990)
+
+# Visualizar mapa para 2020
+land_vis(mapas, year = 2020)
+```
+
+```{r}
+# Gráfico de barras da distribuição em 2020
+land_dist(results, year = 2020, type = "barplot")
+
+# Gráfico de pizza da distribuição em 2020
+land_dist(results, year = 2020, type = "pie")
+
+```
+```{r}
+"keep.all"              # Todas as métricas
+"aggregation_index"     # Índice de agregação
+"fragments_number"      # Número de fragmentos  
+"class_area"            # Área da classe
+"edge_density"          # Densidade de borda
+"edge_length"           # Comprimento de borda
+"frag_area"             # Área do fragmento
+```
+
+```{r}
+# Nome correto da função (biomastats, não biomassats)
+plot_teste <- biomastats_metrics(
+    mapas,
+    start = 1985,
+    end = 2020, 
+    zone = "20",
+    hemisphere = "south",
+    metrics = "frag_area"  # Nome correto da métrica
+)
+
+# Visualizar tabela de métricas (note o correto: plot_teste$metrics_table)
+head(plot_teste$metrics_table)
+
+# Visualizar gráfico de área (note o correto: plot_teste$area_plot)
+plot_teste$area_plot
+```
+
+```{r}
+# Visualizar mapa reclassificado para 1985
+reclass_map(obj = plot_teste, year = 1990)
+
+# Visualizar mapa reclassificado para 2020
+reclass_map(obj = plot_teste, year = 2019)
+```
+```{r}
+# Resumo das classes presentes na análise
+dicti <- biomastats:::dict_build()
+classes_analisadas <- dicti$class[dicti$code %in% plot_teste$classes]
+
+print("Classes analisadas:")
+print(classes_analisadas)
+
+# Análise simples da mudança temporal
+dados_agregados <- results$aggregate_data
+area_total_1990 <- sum(dados_agregados$area[dados_agregados$year == 1985])
+area_total_2019 <- sum(dados_agregados$area[dados_agregados$year == 2020])
+
+print(paste("Área total em 1990:", round(area_total_1990, 2), "ha"))
+print(paste("Área total em 2019:", round(area_total_2019, 2), "ha"))
+```
+
